@@ -117,7 +117,7 @@ async function resetDemoMatch(match) {
         innings2: {},
       },
     },
-    { new: true }
+    { returnDocument: 'after' }
   );
 }
 
@@ -160,7 +160,7 @@ async function emitBall(matchId, deliveryInput = null, { autoResetDemo = true } 
           lastSeq: nextSeq,
         },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     const payload = {
