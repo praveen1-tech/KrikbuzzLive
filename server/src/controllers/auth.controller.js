@@ -79,7 +79,12 @@ async function login(req, res) {
   return res.status(200).json({ token, user: formatUser(user) });
 }
 
+function me(req, res) {
+  return res.status(200).json({ user: formatUser(req.user) });
+}
+
 module.exports = {
   signup,
   login,
+  me,
 };
