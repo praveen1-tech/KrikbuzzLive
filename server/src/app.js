@@ -2,6 +2,7 @@ const express=require('express')
 const cors=require('cors')
 const env=require('./config/env')
 const authRoutes=require('./routes/auth.routes')
+const matchRoutes=require('./routes/match.routes')
 
 const app=express();
 
@@ -20,6 +21,7 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/matches', matchRoutes);
 
 // Unknown routes
 app.use((req, res) => {
