@@ -4,11 +4,15 @@ const connectToDB = require('./src/config/db');
 const app = require('./src/app');
 const { ensureDemoMatch } = require('./src/services/match.service');
 const { startDemoSimulator, stopDemoSimulator } = require('./src/services/simulator');
+const { createWebSocketHub } = require('./src/ws/hub');
 
 const server = http.createServer(app);
+let wsHub = null;
+
 async function startServer() {
   await connectToDB(env.mongoUri);
   await ensureDemoMatch();
+  wsHub = createWebSocketHub(server);
   await startDemoSimulator();
 
   server.listen(env.port, () => {
@@ -16,9 +20,12 @@ async function startServer() {
   });
 }
 
-function shutdown(signal) {
+async function shutdown(signal) {
   console.log(`Received ${signal}, shutting down...`);
   stopDemoSimulator();
+  if (wsHub) {
+    await wsHub.close();
+  }
   server.close(() => process.exit(0));
 }
 
