@@ -4,6 +4,7 @@ const connectToDB = require('./src/config/db');
 const app = require('./src/app');
 const { ensureDemoMatch } = require('./src/services/match.service');
 const { startDemoSimulator, stopDemoSimulator } = require('./src/services/simulator');
+const { registerPredictionScoringListener } = require('./src/services/prediction.service');
 const { createWebSocketHub } = require('./src/ws/hub');
 
 const server = http.createServer(app);
@@ -12,6 +13,7 @@ let wsHub = null;
 async function startServer() {
   await connectToDB(env.mongoUri);
   await ensureDemoMatch();
+  registerPredictionScoringListener();
   wsHub = createWebSocketHub(server);
   await startDemoSimulator();
 

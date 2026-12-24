@@ -90,8 +90,18 @@ function createWebSocketHub(httpServer, { heartbeatMs = DEFAULT_HEARTBEAT_MS } =
     }
   }
 
-  matchEvents.on('ball', handleBallEvent);
+  function handleLeaderboardEvent({ matchId, matchCycle, leaderboard }) {
+    broadcastToMatch(matchId, {
+      type: 'leaderboard',
+      matchId,
+      matchCycle,
+      leaderboard,
+    });
+  }
 
+  matchEvents.on('ball', handleBallEvent);
+  matchEvents.on('leaderboard', handleLeaderboardEvent);
+  
   wss.on('connection', async (ws, req) => {
     const url = new URL(req.url || '/ws', 'http://localhost');
     const matchId = (url.searchParams.get('matchId') || '').trim();
