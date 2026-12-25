@@ -17,6 +17,8 @@ const {
   listChatMessages,
 } = require('../controllers/chat.controller');
 
+const { askMatch } = require('../controllers/ask.controller');
+
 const { authenticate, requireAdmin } = require('../middleware/auth.middleware');
 
 const router = express.Router();
@@ -30,5 +32,6 @@ router.post('/:id/predictions', authenticate, createPrediction);
 router.get('/:id/leaderboard', fetchLeaderboard);
 router.get('/:id/chat', listChatMessages);
 router.post('/:id/chat', authenticate, postChatMessage);
+router.post('/:id/ask', askMatch);
 
 module.exports = router;

@@ -107,9 +107,30 @@ function createWebSocketHub(httpServer, { heartbeatMs = DEFAULT_HEARTBEAT_MS } =
     });
   }
 
+  function handleCommentaryEvent({ matchId, seq, commentary }) {
+    broadcastToMatch(matchId, {
+      type: 'commentary',
+      matchId,
+      seq,
+      commentary,
+    });
+  }
+
+  function handleInningsSummaryEvent({ matchId, matchCycle, innings, highlights }) {
+    broadcastToMatch(matchId, {
+      type: 'innings_summary',
+      matchId,
+      matchCycle,
+      innings,
+      highlights,
+    });
+  }
+
   matchEvents.on('ball', handleBallEvent);
   matchEvents.on('leaderboard', handleLeaderboardEvent);
   matchEvents.on('chat', handleChatEvent);
+  matchEvents.on('commentary', handleCommentaryEvent);
+  matchEvents.on('innings_summary', handleInningsSummaryEvent);
   
   wss.on('connection', async (ws, req) => {
     const url = new URL(req.url || '/ws', 'http://localhost');
@@ -191,6 +212,8 @@ function createWebSocketHub(httpServer, { heartbeatMs = DEFAULT_HEARTBEAT_MS } =
     matchEvents.off('ball', handleBallEvent);
     matchEvents.off('leaderboard', handleLeaderboardEvent);
     matchEvents.off('chat', handleChatEvent);
+    matchEvents.off('commentary', handleCommentaryEvent);
+    matchEvents.off('innings_summary', handleInningsSummaryEvent);
     for (const ws of wss.clients) {
       ws.terminate();
     }
