@@ -22,10 +22,10 @@ const env = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '2d',
   geminiApiKey: (process.env.GEMINI_API_KEY || '').trim(),
   geminiModel: (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim(),
-  groqApiKey: (process.env.GROQ_API_KEY || '').trim(),
-  groqModel: (process.env.GROQ_MODEL || 'llama-3.1-8b-instant').trim(),
-  openrouterApiKey: (process.env.OPENROUTER_API_KEY || '').trim(),
-  openrouterModel: (process.env.OPENROUTER_MODEL || 'meta-llama/llama-3.1-8b-instruct:free').trim(),
+  // groqApiKey: (process.env.GROQ_API_KEY || '').trim(),
+  // groqModel: (process.env.GROQ_MODEL || 'llama-3.1-8b-instant').trim(),
+  // openrouterApiKey: (process.env.OPENROUTER_API_KEY || '').trim(),
+  // openrouterModel: (process.env.OPENROUTER_MODEL || 'meta-llama/llama-3.1-8b-instruct:free').trim(),
   aiTimeoutMs: Number(process.env.AI_TIMEOUT_MS) || 8000,
 };
 

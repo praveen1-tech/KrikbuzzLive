@@ -4,14 +4,88 @@ function hasLlmConfigured() {
   return Boolean(env.geminiApiKey || env.groqApiKey || env.openrouterApiKey);
 }
 
-async function callGemini({ systemPrompt, userPrompt, temperature = 0.2, maxOutputTokens = 256 }) {
+async function readErrorDetail(res) {
+  try {
+    const body = await res.json();
+    return body?.error?.message || body?.message || '';
+  } catch {
+    return '';
+  }
+}
+
+function extractInteractionText(data) {
+  if (Array.isArray(data?.steps)) {
+    const texts = [];
+    for (const step of data.steps) {
+      if (step?.type === 'model_output' && Array.isArray(step.content)) {
+        for (const block of step.content) {
+          if (block?.type === 'text' && typeof block.text === 'string') {
+            texts.push(block.text);
+          }
+        }
+      }
+    }
+    if (texts.length > 0) return texts.join('\n').trim();
+  }
+
+  // Fallback for legacy outputs / generateContent shapes
+  if (Array.isArray(data?.outputs)) {
+    const texts = data.outputs
+      .filter((item) => item?.type === 'text' && typeof item.text === 'string')
+      .map((item) => item.text);
+    if (texts.length > 0) return texts.join('\n').trim();
+  }
+
+  const candidateText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  return typeof candidateText === 'string' ? candidateText.trim() : null;
+}
+
+function useInteractionsApi() {
+  return (
+    env.geminiApiKey.startsWith('AQ.') ||
+    env.geminiModel.startsWith('gemini-4') ||
+    env.geminiModel.startsWith('gemini-3')
+  );
+}
+
+async function callGeminiInteractions({ systemPrompt, userPrompt, maxOutputTokens = 256 }) {
+  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': env.geminiApiKey,
+    },
+    signal: AbortSignal.timeout(env.aiTimeoutMs),
+    body: JSON.stringify({
+      model: env.geminiModel,
+      system_instruction: systemPrompt,
+      input: userPrompt,
+      generation_config: {
+        max_output_tokens: maxOutputTokens,
+      },
+    }),
+  });
+
+  if (!res.ok) {
+    const detail = await readErrorDetail(res);
+    throw new Error(`Gemini HTTP ${res.status}${detail ? `: ${detail}` : ''}`);
+  }
+
+  const data = await res.json();
+  return extractInteractionText(data);
+}
+
+async function callGeminiGenerateContent({ systemPrompt, userPrompt, temperature = 0.2, maxOutputTokens = 256 }) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     env.geminiModel
-  )}:generateContent?key=${encodeURIComponent(env.geminiApiKey)}`;
+  )}:generateContent`;
 
   const res = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': env.geminiApiKey,
+    },
     signal: AbortSignal.timeout(env.aiTimeoutMs),
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: systemPrompt }] },
@@ -24,12 +98,12 @@ async function callGemini({ systemPrompt, userPrompt, temperature = 0.2, maxOutp
   });
 
   if (!res.ok) {
-    throw new Error(`Gemini HTTP ${res.status}`);
+    const detail = await readErrorDetail(res);
+    throw new Error(`Gemini HTTP ${res.status}${detail ? `: ${detail}` : ''}`);
   }
 
   const data = await res.json();
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  return typeof text === 'string' ? text.trim() : null;
+  return extractInteractionText(data);
 }
 
 async function callOpenAiCompatible({ url, apiKey, model, systemPrompt, userPrompt, temperature = 0.2, maxTokens = 256 }) {
@@ -52,7 +126,8 @@ async function callOpenAiCompatible({ url, apiKey, model, systemPrompt, userProm
   });
 
   if (!res.ok) {
-    throw new Error(`LLM HTTP ${res.status}`);
+    const detail = await readErrorDetail(res);
+    throw new Error(`LLM HTTP ${res.status}${detail ? `: ${detail}` : ''}`);
   }
 
   const data = await res.json();
@@ -69,7 +144,14 @@ async function generateText({ systemPrompt, userPrompt, temperature = 0.2, maxTo
 
   try {
     if (env.geminiApiKey) {
-      return await callGemini({
+      if (useInteractionsApi()) {
+        return await callGeminiInteractions({
+          systemPrompt,
+          userPrompt,
+          maxOutputTokens: maxTokens,
+        });
+      }
+      return await callGeminiGenerateContent({
         systemPrompt,
         userPrompt,
         temperature,
