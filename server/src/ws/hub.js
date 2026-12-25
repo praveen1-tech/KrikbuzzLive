@@ -99,8 +99,17 @@ function createWebSocketHub(httpServer, { heartbeatMs = DEFAULT_HEARTBEAT_MS } =
     });
   }
 
+  function handleChatEvent({ matchId, message }) {
+    broadcastToMatch(matchId, {
+      type: 'chat',
+      matchId,
+      message,
+    });
+  }
+
   matchEvents.on('ball', handleBallEvent);
   matchEvents.on('leaderboard', handleLeaderboardEvent);
+  matchEvents.on('chat', handleChatEvent);
   
   wss.on('connection', async (ws, req) => {
     const url = new URL(req.url || '/ws', 'http://localhost');
@@ -180,6 +189,8 @@ function createWebSocketHub(httpServer, { heartbeatMs = DEFAULT_HEARTBEAT_MS } =
   function close() {
     clearInterval(heartbeatTimer);
     matchEvents.off('ball', handleBallEvent);
+    matchEvents.off('leaderboard', handleLeaderboardEvent);
+    matchEvents.off('chat', handleChatEvent);
     for (const ws of wss.clients) {
       ws.terminate();
     }

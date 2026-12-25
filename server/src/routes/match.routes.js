@@ -12,6 +12,11 @@ const {
   fetchLeaderboard,
 } = require('../controllers/prediction.controller');
 
+const {
+  postChatMessage,
+  listChatMessages,
+} = require('../controllers/chat.controller');
+
 const { authenticate, requireAdmin } = require('../middleware/auth.middleware');
 
 const router = express.Router();
@@ -23,5 +28,7 @@ router.post('/:id/simulate', authenticate, requireAdmin, simulateBall);
 router.get('/:id/predictions', authenticate, listMyPredictions);
 router.post('/:id/predictions', authenticate, createPrediction);
 router.get('/:id/leaderboard', fetchLeaderboard);
+router.get('/:id/chat', listChatMessages);
+router.post('/:id/chat', authenticate, postChatMessage);
 
 module.exports = router;
