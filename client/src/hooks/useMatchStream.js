@@ -90,8 +90,8 @@ export function useMatchStream(matchId, { onWicketBall } = {}) {
       }
 
       setWsStatus(attempt === 0 ? 'connecting' : 'reconnecting');
-      const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const wsUrl = `${proto}//${window.location.host}/ws?matchId=${encodeURIComponent(
+      const base = import.meta.env.VITE_API_URL || window.location.origin;
+      const wsUrl = `${base.replace(/^http/, 'ws')}/ws?matchId=${encodeURIComponent(
         matchId
       )}&since=${lastSeqRef.current}`;
 
