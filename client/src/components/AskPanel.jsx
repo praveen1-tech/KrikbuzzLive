@@ -61,7 +61,9 @@ export function AskPanel({ matchId }) {
     <section className="card" aria-label="Ask the match">
       <div className="section-title">
         <span>Ask the Match</span>
-        <span className="pill">Grounded in live stats</span>
+        <span className="stat-pill" style={{ padding: '0.18rem 0.55rem' }}>
+          Grounded AI
+        </span>
       </div>
 
       <div className="chips">

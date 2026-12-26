@@ -31,7 +31,9 @@ export function ChatPanel({ matchId, messages, user, token, onRequireAuth }) {
     <section className="card" aria-label="Fan chat">
       <div className="section-title">
         <span>Fan Chat</span>
-        <span className="pill">5 msgs / 10s • AI moderated</span>
+        <span className="stat-pill" style={{ padding: '0.18rem 0.55rem' }}>
+          5 / 10s • AI safe
+        </span>
       </div>
 
       {error && (

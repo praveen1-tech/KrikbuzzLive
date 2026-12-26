@@ -81,7 +81,7 @@ export function PredictionsPanel({ match, balls, leaderboard, user, token, onReq
       );
       setFeedback({
         type: 'ok',
-        text: `Locked in "${bucket}" for Innings ${match.currentInnings}, Over ${targetOver}.`,
+        text: `Locked "${bucket}" for Innings ${match.currentInnings}, Over ${targetOver}.`,
       });
       await refreshPredictions();
     } catch (err) {
@@ -95,8 +95,10 @@ export function PredictionsPanel({ match, balls, leaderboard, user, token, onReq
     <div style={{ display: 'grid', gap: '0.9rem' }}>
       <section className="card" aria-label="Over predictions">
         <div className="section-title">
-          <span>Predict Next Over Runs</span>
-          <span className="pill">10 pts exact • 3 pts near</span>
+          <span>Predict Next Over</span>
+          <span className="stat-pill" style={{ padding: '0.18rem 0.55rem' }}>
+            10 exact • 3 near
+          </span>
         </div>
 
         {feedback.text && (
@@ -149,7 +151,7 @@ export function PredictionsPanel({ match, balls, leaderboard, user, token, onReq
                 ? 'Sign in to Predict'
                 : submitting
                   ? 'Submitting...'
-                  : `Submit Prediction (Over ${targetOver})`}
+                  : `Predict Over ${targetOver}`}
             </button>
           </form>
         )}
@@ -180,18 +182,20 @@ export function PredictionsPanel({ match, balls, leaderboard, user, token, onReq
 
       <section className="card" aria-label="Live leaderboard">
         <div className="section-title">
-          <span>Leaderboard</span>
-          <span className="pill">{leaderboard.length} fans</span>
+          <span>Points Table</span>
+          <span className="stat-pill" style={{ padding: '0.18rem 0.55rem' }}>
+            {leaderboard.length} fans
+          </span>
         </div>
 
         {leaderboard.length === 0 ? (
           <p className="empty-state">No predictions submitted in this cycle yet.</p>
         ) : (
-          <table className="table">
+          <table className="mini-table">
             <thead>
               <tr>
                 <th>#</th>
-                <th>Fan</th>
+                <th style={{ textAlign: 'left' }}>Fan</th>
                 <th>Pts</th>
                 <th>Exact</th>
               </tr>
@@ -199,8 +203,10 @@ export function PredictionsPanel({ match, balls, leaderboard, user, token, onReq
             <tbody>
               {leaderboard.map((row) => (
                 <tr key={row.userId}>
-                  <td>{row.rank}</td>
-                  <td>{row.name}</td>
+                  <td style={{ textAlign: 'left' }}>{row.rank}</td>
+                  <td style={{ textAlign: 'left' }}>
+                    <strong>{row.name}</strong>
+                  </td>
                   <td>
                     <strong>{row.points}</strong>
                   </td>
