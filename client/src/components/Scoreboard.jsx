@@ -1,16 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api/client';
 import { getCreaseStats } from '../utils/liveStats';
-
-const ADMIN_PRESETS = [
-  { label: 'Dot', payload: { runsOffBat: 0 } },
-  { label: '1 Run', payload: { runsOffBat: 1 } },
-  { label: '4', payload: { runsOffBat: 4 } },
-  { label: '6', payload: { runsOffBat: 6 } },
-  { label: 'Wide', payload: { extraType: 'wide', extraRuns: 1 } },
-  { label: 'Wicket', payload: { isWicket: true, wicketType: 'bowled' } },
-  { label: 'Random', payload: {} },
-];
+import { SIMULATE_PRESETS } from '../utils/adminPresets';
 
 export function Scoreboard({ match, balls, inningsSummary, user, token, loading, onOpenScorecard }) {
   const [simError, setSimError] = useState('');
@@ -55,6 +46,14 @@ export function Scoreboard({ match, balls, inningsSummary, user, token, loading,
     statusIsLive = false;
   }
 
+  const rawDate = match.scheduledAt || match.createdAt;
+  const formattedSchedule = rawDate
+    ? new Date(rawDate).toLocaleString(undefined, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      })
+    : '';
+
   const triggerSimulate = async (payload) => {
     setSimError('');
     setSimBusy(true);
@@ -69,12 +68,29 @@ export function Scoreboard({ match, balls, inningsSummary, user, token, loading,
 
   return (
     <section aria-label="Live scoreboard" style={{ marginBottom: '0.85rem' }}>
-      <p
-        className={`chase-status ${statusIsLive ? 'live-status' : ''}`}
-        aria-live="polite"
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          alignItems: 'baseline',
+          gap: '0.4rem',
+          marginBottom: '0.55rem',
+        }}
       >
-        {statusHeadline}
-      </p>
+        <p
+          className={`chase-status ${statusIsLive ? 'live-status' : ''}`}
+          style={{ margin: 0 }}
+          aria-live="polite"
+        >
+          {statusHeadline}
+        </p>
+        {formattedSchedule && (
+          <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+            {formattedSchedule}
+          </span>
+        )}
+      </div>
 
       <div className="card score-card">
         <div className="score-split" aria-live="polite">
@@ -210,7 +226,7 @@ export function Scoreboard({ match, balls, inningsSummary, user, token, loading,
             <span className="crease-label" style={{ margin: 0, marginRight: '0.35rem' }}>
               Admin Simulate:
             </span>
-            {ADMIN_PRESETS.map((preset) => (
+            {SIMULATE_PRESETS.map((preset) => (
               <button
                 key={preset.label}
                 type="button"

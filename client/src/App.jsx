@@ -8,10 +8,11 @@ import { PredictionsPanel } from './components/PredictionsPanel';
 import { ChatPanel } from './components/ChatPanel';
 import { AskPanel } from './components/AskPanel';
 import { AuthModal } from './components/AuthModal';
+import { AdminPanel } from './components/AdminPanel';
 
 const TOKEN_KEY = 'krikbuzz_token';
 
-const TABS = [
+const BASE_TABS = [
   { id: 'live', label: 'Live', desktopHidden: false },
   { id: 'scorecard', label: 'Scorecard', desktopHidden: false },
   { id: 'predict', label: 'Predict', desktopHidden: true },
@@ -49,6 +50,11 @@ export default function App() {
   }, [token]);
 
   const activeUser = token ? user : null;
+  const isAdmin = activeUser?.role === 'admin';
+  const tabs = isAdmin
+    ? [...BASE_TABS, { id: 'admin', label: 'Admin', desktopHidden: false }]
+    : BASE_TABS;
+  const currentTab = tabs.some((t) => t.id === activeTab) ? activeTab : 'live';
 
   // Load match list for switcher
   useEffect(() => {
@@ -115,9 +121,9 @@ export default function App() {
     e.preventDefault();
     const nextIdx =
       e.key === 'ArrowRight'
-        ? (index + 1) % TABS.length
-        : (index - 1 + TABS.length) % TABS.length;
-    setActiveTab(TABS[nextIdx].id);
+        ? (index + 1) % tabs.length
+        : (index - 1 + tabs.length) % tabs.length;
+    setActiveTab(tabs[nextIdx].id);
   };
 
   const statusText =
@@ -222,13 +228,13 @@ export default function App() {
           </div>
 
           <nav className="underline-tabs" role="tablist" aria-label="Match centre sections">
-            {TABS.map((tab, index) => (
+            {tabs.map((tab, index) => (
               <button
                 key={tab.id}
                 type="button"
                 role="tab"
                 id={`tab-${tab.id}`}
-                aria-selected={activeTab === tab.id}
+                aria-selected={currentTab === tab.id}
                 aria-controls={`panel-${tab.id}`}
                 className={`underline-tab ${tab.desktopHidden ? 'desktop-hide-tab' : ''}`}
                 onClick={() => setActiveTab(tab.id)}
@@ -260,75 +266,95 @@ export default function App() {
           </div>
         )}
 
-        <div className="layout-grid">
-          <div>
-            {activeTab === 'scorecard' ? (
-              <div id="panel-scorecard" role="tabpanel" aria-labelledby="tab-scorecard">
-                <ScorecardPanel match={match} balls={balls} loading={loading} />
-              </div>
-            ) : (
+        {isAdmin && currentTab === 'admin' ? (
+          <div id="panel-admin" role="tabpanel" aria-labelledby="tab-admin">
+            <AdminPanel
+              user={activeUser}
+              token={token}
+              matches={matches}
+              selectedMatchId={matchId}
+              onSelectMatch={setMatchId}
+              onMatchCreated={(created) => {
+                setMatches((prev) =>
+                  prev.some((m) => m.matchId === created.matchId)
+                    ? prev
+                    : [...prev, created]
+                );
+                setMatchId(created.matchId);
+              }}
+            />
+          </div>
+        ) : (
+          <div className="layout-grid">
+            <div>
+              {currentTab === 'scorecard' ? (
+                <div id="panel-scorecard" role="tabpanel" aria-labelledby="tab-scorecard">
+                  <ScorecardPanel match={match} balls={balls} loading={loading} />
+                </div>
+              ) : (
+                <div
+                  id="panel-live"
+                  role="tabpanel"
+                  aria-labelledby="tab-live"
+                  className={currentTab === 'live' ? '' : 'panel-hidden-mobile'}
+                >
+                  <Scoreboard
+                    match={match}
+                    balls={balls}
+                    inningsSummary={inningsSummary}
+                    user={activeUser}
+                    token={token}
+                    loading={loading}
+                    onOpenScorecard={() => setActiveTab('scorecard')}
+                  />
+                  <BallFeed balls={balls} loading={loading} />
+                </div>
+              )}
+            </div>
+
+            <div className="right-stack">
               <div
-                id="panel-live"
+                id="panel-predict"
                 role="tabpanel"
-                aria-labelledby="tab-live"
-                className={activeTab === 'live' ? '' : 'panel-hidden-mobile'}
+                aria-labelledby="tab-predict"
+                className={currentTab === 'predict' ? '' : 'panel-hidden-mobile'}
               >
-                <Scoreboard
+                <PredictionsPanel
                   match={match}
                   balls={balls}
-                  inningsSummary={inningsSummary}
+                  leaderboard={leaderboard}
                   user={activeUser}
                   token={token}
-                  loading={loading}
-                  onOpenScorecard={() => setActiveTab('scorecard')}
+                  onRequireAuth={() => setShowAuth(true)}
                 />
-                <BallFeed balls={balls} loading={loading} />
               </div>
-            )}
-          </div>
 
-          <div className="right-stack">
-            <div
-              id="panel-predict"
-              role="tabpanel"
-              aria-labelledby="tab-predict"
-              className={activeTab === 'predict' ? '' : 'panel-hidden-mobile'}
-            >
-              <PredictionsPanel
-                match={match}
-                balls={balls}
-                leaderboard={leaderboard}
-                user={activeUser}
-                token={token}
-                onRequireAuth={() => setShowAuth(true)}
-              />
-            </div>
+              <div
+                id="panel-chat"
+                role="tabpanel"
+                aria-labelledby="tab-chat"
+                className={currentTab === 'chat' ? '' : 'panel-hidden-mobile'}
+              >
+                <ChatPanel
+                  matchId={matchId}
+                  messages={chatMessages}
+                  user={activeUser}
+                  token={token}
+                  onRequireAuth={() => setShowAuth(true)}
+                />
+              </div>
 
-            <div
-              id="panel-chat"
-              role="tabpanel"
-              aria-labelledby="tab-chat"
-              className={activeTab === 'chat' ? '' : 'panel-hidden-mobile'}
-            >
-              <ChatPanel
-                matchId={matchId}
-                messages={chatMessages}
-                user={activeUser}
-                token={token}
-                onRequireAuth={() => setShowAuth(true)}
-              />
-            </div>
-
-            <div
-              id="panel-ask"
-              role="tabpanel"
-              aria-labelledby="tab-ask"
-              className={activeTab === 'ask' ? '' : 'panel-hidden-mobile'}
-            >
-              <AskPanel matchId={matchId} />
+              <div
+                id="panel-ask"
+                role="tabpanel"
+                aria-labelledby="tab-ask"
+                className={currentTab === 'ask' ? '' : 'panel-hidden-mobile'}
+              >
+                <AskPanel matchId={matchId} />
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </main>
 
       {showAuth && (

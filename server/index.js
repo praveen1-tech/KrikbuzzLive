@@ -7,6 +7,7 @@ const { startDemoSimulator, stopDemoSimulator } = require('./src/services/simula
 const { registerPredictionScoringListener } = require('./src/services/prediction.service');
 const { registerAiListeners } = require('./src/services/ai.service');
 const { createWebSocketHub } = require('./src/ws/hub');
+const { setActiveHub } = require('./src/ws/runtime');
 
 const server = http.createServer(app);
 let wsHub = null;
@@ -17,6 +18,7 @@ async function startServer() {
   registerPredictionScoringListener();
   registerAiListeners();
   wsHub = createWebSocketHub(server);
+  setActiveHub(wsHub);
   await startDemoSimulator();
 
   server.listen(env.port, () => {
@@ -28,6 +30,7 @@ async function shutdown(signal) {
   console.log(`Received ${signal}, shutting down...`);
   stopDemoSimulator();
   if (wsHub) {
+    setActiveHub(null);
     await wsHub.close();
   }
   server.close(() => process.exit(0));

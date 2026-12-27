@@ -79,6 +79,10 @@ const matchSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    scheduledAt: {
+      type: Date,
+      default: () => new Date(),
+    },
     innings1: { type: inningsStateSchema, default: () => ({}) },
     innings2: { type: inningsStateSchema, default: () => ({}) },
   },

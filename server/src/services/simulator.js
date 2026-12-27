@@ -4,6 +4,7 @@ const DEFAULT_INTERVAL_MS = 2500;
 
 let isRunning = false;
 let timerId = null;
+let currentIntervalMs = DEFAULT_INTERVAL_MS;
 
 /**
  * Start the always-live demo ball loop using non-overlapping scheduled ticks
@@ -12,6 +13,7 @@ let timerId = null;
 async function startDemoSimulator({ intervalMs = DEFAULT_INTERVAL_MS } = {}) {
   if (isRunning) return;
   isRunning = true;
+  currentIntervalMs = intervalMs;
 
   await ensureDemoMatch();
 
@@ -48,7 +50,27 @@ function stopDemoSimulator() {
   }
 }
 
+function pauseDemoSimulator() {
+  stopDemoSimulator();
+  return getSimulatorStatus();
+}
+
+async function resumeDemoSimulator() {
+  await startDemoSimulator({ intervalMs: currentIntervalMs });
+  return getSimulatorStatus();
+}
+
+function getSimulatorStatus() {
+  return {
+    running: isRunning,
+    intervalMs: currentIntervalMs,
+  };
+}
+
 module.exports = {
   startDemoSimulator,
   stopDemoSimulator,
+  pauseDemoSimulator,
+  resumeDemoSimulator,
+  getSimulatorStatus,
 };

@@ -84,6 +84,7 @@ function buildInitialDemoFields() {
     lastSeq: 0,
     target: null,
     result: '',
+    scheduledAt: new Date(),
     innings1: createInitialInningsState(DEMO_TEAM_A, DEMO_TEAM_B),
     innings2: {},
   };
@@ -201,10 +202,94 @@ async function getBallsSince(matchId, sinceSeq = 0) {
     .lean();
 }
 
+const MATCH_ID_REGEX = /^[a-z0-9][a-z0-9_-]{1,39}$/;
+
+function normalizePlayerList(input, fallbackPrefix, count) {
+  const rawList = Array.isArray(input)
+    ? input
+    : typeof input === 'string'
+      ? input.split(',')
+      : [];
+  const cleaned = rawList.map((s) => String(s).trim()).filter(Boolean);
+  if (cleaned.length >= 2) return cleaned;
+  return Array.from({ length: count }, (_, i) => `${fallbackPrefix} ${i + 1}`);
+}
+
+function normalizeTeamInput(team, label) {
+  const name = typeof team?.name === 'string' ? team.name.trim() : '';
+  const shortName = typeof team?.shortName === 'string' ? team.shortName.trim().toUpperCase() : '';
+  if (!name || !shortName) {
+    throw createHttpError(400, `${label} name and shortName are required`);
+  }
+  const squad = normalizePlayerList(team.squad, `${shortName} Batter`, 11);
+  const bowlers = normalizePlayerList(team.bowlers, `${shortName} Bowler`, 5);
+  return { name, shortName, squad, bowlers };
+}
+
+async function createMatch({ matchId, title, teamA, teamB, oversLimit = 5, scheduledAt }) {
+  const cleanId = typeof matchId === 'string' ? matchId.trim().toLowerCase() : '';
+  if (!MATCH_ID_REGEX.test(cleanId)) {
+    throw createHttpError(
+      400,
+      'matchId must be 2-40 lowercase letters, numbers, hyphens, or underscores'
+    );
+  }
+
+  const overs = Number(oversLimit);
+  if (!Number.isInteger(overs) || overs < 1 || overs > 50) {
+    throw createHttpError(400, 'oversLimit must be an integer between 1 and 50');
+  }
+
+  let matchDate = new Date();
+  if (scheduledAt !== undefined && scheduledAt !== null && String(scheduledAt).trim() !== '') {
+    const parsedDate = new Date(scheduledAt);
+    if (Number.isNaN(parsedDate.getTime())) {
+      throw createHttpError(400, 'scheduledAt must be a valid date and time');
+    }
+    matchDate = parsedDate;
+  }
+
+  const normTeamA = normalizeTeamInput(teamA, 'teamA');
+  const normTeamB = normalizeTeamInput(teamB, 'teamB');
+  const cleanTitle =
+    typeof title === 'string' && title.trim()
+      ? title.trim()
+      : `${normTeamA.name} vs ${normTeamB.name}`;
+
+  const existing = await Match.exists({ matchId: cleanId });
+  if (existing) {
+    throw createHttpError(409, 'Match ID already exists');
+  }
+
+  try {
+    return await Match.create({
+      matchId: cleanId,
+      title: cleanTitle,
+      teams: { teamA: normTeamA, teamB: normTeamB },
+      oversLimit: overs,
+      status: 'live',
+      matchCycle: 1,
+      currentInnings: 1,
+      lastSeq: 0,
+      target: null,
+      result: '',
+      scheduledAt: matchDate,
+      innings1: createInitialInningsState(normTeamA, normTeamB),
+      innings2: {},
+    });
+  } catch (err) {
+    if (err.code === 11000) {
+      throw createHttpError(409, 'Match ID already exists');
+    }
+    throw err;
+  }
+}
+
 module.exports = {
   DEMO_MATCH_ID,
   ensureDemoMatch,
   resetDemoMatch,
+  createMatch,
   emitBall,
   listMatches,
   getMatchById,

@@ -79,4 +79,12 @@ export const api = {
       body: payload || {},
       token,
     }),
+
+  getAdminOverview: (token) => apiFetch('/api/admin/overview', { token }),
+  pauseSimulator: (token) =>
+    apiFetch('/api/admin/simulator/pause', { method: 'POST', token }),
+  resumeSimulator: (token) =>
+    apiFetch('/api/admin/simulator/resume', { method: 'POST', token }),
+  createAdminMatch: (payload, token) =>
+    apiFetch('/api/admin/matches', { method: 'POST', body: payload, token }),
 };

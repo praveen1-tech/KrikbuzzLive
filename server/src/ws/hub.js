@@ -224,6 +224,7 @@ function createWebSocketHub(httpServer, { heartbeatMs = DEFAULT_HEARTBEAT_MS } =
     wss,
     broadcastToMatch,
     getRoomSize: (matchId) => rooms.get(matchId)?.size || 0,
+    getTotalClientCount: () => wss.clients.size,
     close,
   };
 }
